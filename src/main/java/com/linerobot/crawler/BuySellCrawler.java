@@ -471,6 +471,70 @@ public class BuySellCrawler {
 	}
 
 
+	private static final String TAIFEX_FUTURES_INSTITUTIONAL =
+			"https://www.taifex.com.tw/cht/3/futContractsDate?queryType=1&goDay=&doQuery=1&dateaddcnt=&commodityId=TXF&queryDate=";
+
+	/**
+	 * 三大法人臺股期貨買賣超(來源:期交所)，取得失敗時回傳提示文字，不影響股市日報
+	 * @param actualDate 證交所回傳的實際日期(yyyyMMdd)
+	 * @param requestDay 使用者查詢日期(yyyyMMdd)
+	 */
+	String getFuturesInstitutionalText(String actualDate, String requestDay) {
+		String dateStr = actualDate != null && actualDate.matches("\\d{8}") ? actualDate : requestDay;
+		try {
+			LocalDate date = LocalDate.parse(dateStr, BASIC_ISO_DATE);
+			String queryDate = date.format(java.time.format.DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+			org.jsoup.nodes.Document doc = org.jsoup.Jsoup
+					.connect(TAIFEX_FUTURES_INSTITUTIONAL + java.net.URLEncoder.encode(queryDate, "UTF-8"))
+					.userAgent("Mozilla/5.0")
+					.timeout(15000)
+					.get();
+			return parseFuturesInstitutional(doc);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "三大法人臺股期貨: 查詢失敗";
+		}
+	}
+
+	/** 解析期交所三大法人期貨頁面(獨立出來方便單元測試) */
+	String parseFuturesInstitutional(org.jsoup.nodes.Document doc) {
+		try {
+			//表格欄位(身份別之後): 交易多方口數,金額,空方口數,金額,淨額口數,金額,未平倉多方口數,金額,空方口數,金額,淨額口數,金額
+			Map<String, String[]> rows = new LinkedHashMap<>();
+			for (org.jsoup.nodes.Element tr : doc.select("tr")) {
+				List<String> cells = new ArrayList<>();
+				for (org.jsoup.nodes.Element td : tr.select("> td, > th")) {
+					cells.add(td.text().trim());
+				}
+				if (cells.contains("期貨小計")) {
+					break; //只取臺股期貨明細
+				}
+				for (int i = 0; i < cells.size(); i++) {
+					String identity = cells.get(i);
+					if (("自營商".equals(identity) || "投信".equals(identity) || "外資".equals(identity))
+							&& cells.size() - i - 1 >= 12 && !rows.containsKey(identity)) {
+						rows.put(identity, cells.subList(i + 1, i + 13).toArray(new String[0]));
+						break;
+					}
+				}
+			}
+			if (rows.size() < 3) {
+				return "三大法人臺股期貨: 查無資料";
+			}
+
+			StringBuilder sb = new StringBuilder("三大法人臺股期貨(口)");
+			sb.append("\n").append("當日買賣超 / 未平倉淨額");
+			for (String identity : new String[]{"外資", "投信", "自營商"}) {
+				String[] v = rows.get(identity);
+				sb.append("\n").append(identity).append(": ").append(v[4]).append(" / ").append(v[10]);
+			}
+			return sb.toString();
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "三大法人臺股期貨: 查詢失敗";
+		}
+	}
+
 	/**
 	 * get 三大法人買賣超
 	 * @param day
@@ -517,6 +581,7 @@ public class BuySellCrawler {
 				messageCombine.append("\n投信買賣超(億): " + invTru);
 				messageCombine.append("\n自營商買賣超(億): " + dealer);
 				messageCombine.append("\n合計(億): " + total);
+				messageCombine.append("\n\n").append(getFuturesInstitutionalText(actualDate, day));
 				returnMessage = messageCombine.toString();
 
 		}catch (Exception e){
