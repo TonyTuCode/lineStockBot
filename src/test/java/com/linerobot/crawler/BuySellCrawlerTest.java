@@ -75,8 +75,34 @@ class BuySellCrawlerTest {
         printResult("LINE DAY report (live data)", report);
         assertThat(report).as("近10天內應至少取得一個交易日的日報").isNotNull();
         assertThat(report).contains("外資買賣超(億)");
+        assertThat(report).contains("【上市】").contains("【上櫃】");
+        assertThat(report).doesNotContain("查詢失敗");
         assertThat(report).contains("三大法人臺股期貨(口)");
         assertThat(report).contains("外資:").contains("投信:").contains("自營商:");
+    }
+
+    //真的呼叫櫃買中心 API。2026/11/04 為已公布的歷史資料，數值固定
+    @Test
+    void getTpexInstitutionalTextCallsTpexApiAndReturnsKnownValues() {
+        String result = buySellCrawler.getTpexInstitutionalText("20261104", "20261104");
+
+        printResult("TPEX institutional live: 2026/11/04", result);
+        assertThat(result).contains("【上櫃】");
+        assertThat(result).contains("外資買賣超(億): -22.41");
+        assertThat(result).contains("投信買賣超(億): -18.37");
+        assertThat(result).contains("自營商買賣超(億): -5.66");
+        assertThat(result).contains("合計(億): -46.43");
+    }
+
+    //真的呼叫證交所 + 櫃買中心 + 期交所 API，印出 DAY 日報完整內容
+    @Test
+    void getBuySellOverWithDateIncludesListedAndOtcAndFutures() {
+        String report = buySellCrawler.getBuySellOver("20261104");
+
+        printResult("DAY report live: 20261104", report);
+        assertThat(report).contains("籌碼日報").contains("【上市】").contains("【上櫃】");
+        assertThat(report).contains("三大法人臺股期貨(口)");
+        assertThat(report).doesNotContain("查詢失敗").doesNotContain("查無");
     }
 
     private void printResult(String title, String result) {

@@ -53,6 +53,9 @@ public class MenuCode {
     /** 處置股分析 */
     public static final int DISPOSITION_ANALYZE = 12;
 
+    /** 布林盤整掃描 */
+    public static final int BOLLINGER_SCAN = 13;
+
     public String getMenu (){
         StringBuilder menu = new StringBuilder();
         menu.append("指令表(不分大小寫)");
@@ -70,6 +73,7 @@ public class MenuCode {
         menu.append("\ninvtrusell: 投信3日賣超");
         menu.append("\ntogethersell: 土洋合殺3日賣超");
         menu.append("\ndisposition: 處置股分析");
+        menu.append("\nbbscan: 布林盤整掃描(底部盤整+帶寬<10%+月線至上軌)");
         menu.append("\nctrl+股號: 認養股分析");
         return menu.toString();
     }

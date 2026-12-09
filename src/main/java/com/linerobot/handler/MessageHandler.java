@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.linerobot.crawler.BuyOverAnalyzeCrawler;
+import com.linerobot.crawler.BollingerScanCrawler;
 import com.linerobot.crawler.BuySellCrawler;
 import com.linerobot.crawler.DispositionCrawler;
 import com.linerobot.crawler.DominatorCrawler;
@@ -37,15 +38,19 @@ public class MessageHandler {
 
     private DispositionCrawler dispositionCrawler;
 
+    private BollingerScanCrawler bollingerScanCrawler;
+
     private MenuCode menuCode;
 
     public MessageHandler (BuySellCrawler buySellCrawler, StrongCrawler strongCrawler, DominatorCrawler dominatorCrawler,
-                           BuyOverAnalyzeCrawler buyOverAnalyzeCrawler, DispositionCrawler dispositionCrawler, MenuCode menuCode){
+                           BuyOverAnalyzeCrawler buyOverAnalyzeCrawler, DispositionCrawler dispositionCrawler,
+                           BollingerScanCrawler bollingerScanCrawler, MenuCode menuCode){
         this.buySellCrawler = buySellCrawler;
         this.strongCrawler = strongCrawler;
         this.dominatorCrawler = dominatorCrawler;
         this.buyOverAnalyzeCrawler = buyOverAnalyzeCrawler;
         this.dispositionCrawler = dispositionCrawler;
+        this.bollingerScanCrawler = bollingerScanCrawler;
         this.menuCode = menuCode;
     }
 
@@ -103,6 +108,9 @@ public class MessageHandler {
                 break;
             case MenuCode.DISPOSITION_ANALYZE:
                 sendLinePlatform(text(token, dispositionCrawler.getDispositionAnalysis()));
+                break;
+            case MenuCode.BOLLINGER_SCAN:
+                sendLinePlatform(text(token, bollingerScanCrawler.getScanText()));
                 break;
             case MenuCode.DOMINATOR:
                 String stockNum = evenText.substring(4, evenText.length());
@@ -165,6 +173,9 @@ public class MessageHandler {
         if (eventText.equals("disposition") || eventText.equals("處置股分析")){
             return MenuCode.DISPOSITION_ANALYZE;
         }
+        if (eventText.equals("bbscan") || eventText.equals("布林盤整")){
+            return MenuCode.BOLLINGER_SCAN;
+        }
         if (eventText.matches("ctrl{1}[a-zA-Z0-9]*")){
             return MenuCode.DOMINATOR;
         }
@@ -212,6 +223,7 @@ public class MessageHandler {
         common.put("day", "每日籌碼");
         common.put("strong3", "3日勝大盤");
         common.put("disposition", "處置股分析");
+        common.put("bbscan", "布林盤整掃描");
         common.put("menu", "完整指令表");
 
         JSONArray bubbles = new JSONArray();

@@ -496,6 +496,56 @@ public class BuySellCrawler {
 		}
 	}
 
+	private static final String TPEX_INSTITUTIONAL =
+			"https://www.tpex.org.tw/www/zh-tw/insti/summary?type=Daily&response=json&date=";
+
+	/**
+	 * 上櫃三大法人買賣超(來源:櫃買中心)，取得失敗時回傳提示文字，不影響上市日報
+	 * @param actualDate 證交所回傳的實際日期(yyyyMMdd)
+	 * @param requestDay 使用者查詢日期(yyyyMMdd)
+	 */
+	String getTpexInstitutionalText(String actualDate, String requestDay) {
+		String title = "【上櫃】";
+		String dateStr = actualDate != null && actualDate.matches("\\d{8}") ? actualDate : requestDay;
+		try {
+			LocalDate date = LocalDate.parse(dateStr, BASIC_ISO_DATE);
+			String queryDate = date.format(java.time.format.DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+			String body = requestSender.getRequester(
+					TPEX_INSTITUTIONAL + java.net.URLEncoder.encode(queryDate, "UTF-8"));
+			if (body == null || body.isEmpty()) {
+				return title + "\n查無資料";
+			}
+			JSONObject root = new JSONObject(body);
+			JSONArray tables = root.optJSONArray("tables");
+			if (!"ok".equalsIgnoreCase(root.optString("stat")) || tables == null || tables.length() == 0) {
+				return title + "\n查無資料";
+			}
+			JSONArray data = tables.getJSONObject(0).optJSONArray("data");
+			Map<String, BigDecimal> amounts = new HashMap<>();
+			for (int i = 0; data != null && i < data.length(); i++) {
+				JSONArray row = data.getJSONArray(i);
+				//單位名稱可能含全形空白與「*」，統一清掉再比對
+				String name = row.getString(0).replace("\u3000", "").replace("*", "").trim();
+				amounts.put(name, convertor.convertStr2CalculatedVal(row.getString(3)));
+			}
+			BigDecimal foreign = amounts.get("外資及陸資(不含自營商)");
+			BigDecimal invTru = amounts.get("投信");
+			BigDecimal dealer = amounts.get("自營商合計");
+			BigDecimal total = amounts.get("三大法人合計");
+			if (foreign == null || invTru == null || dealer == null || total == null) {
+				return title + "\n查無資料";
+			}
+			return title
+					+ "\n外資買賣超(億): " + foreign
+					+ "\n投信買賣超(億): " + invTru
+					+ "\n自營商買賣超(億): " + dealer
+					+ "\n合計(億): " + total;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return title + "\n查詢失敗";
+		}
+	}
+
 	/** 解析期交所三大法人期貨頁面(獨立出來方便單元測試) */
 	String parseFuturesInstitutional(org.jsoup.nodes.Document doc) {
 		try {
@@ -577,10 +627,12 @@ public class BuySellCrawler {
 
 				StringBuilder messageCombine = new StringBuilder();
 				messageCombine.append(actualDate+"籌碼日報");
+				messageCombine.append("\n【上市】");
 				messageCombine.append("\n外資買賣超(億): " + foreign);
 				messageCombine.append("\n投信買賣超(億): " + invTru);
 				messageCombine.append("\n自營商買賣超(億): " + dealer);
 				messageCombine.append("\n合計(億): " + total);
+				messageCombine.append("\n\n").append(getTpexInstitutionalText(actualDate, day));
 				messageCombine.append("\n\n").append(getFuturesInstitutionalText(actualDate, day));
 				returnMessage = messageCombine.toString();
 
