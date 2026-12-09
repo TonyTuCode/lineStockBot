@@ -14,7 +14,7 @@ class DispositionCrawlerTest {
     private final DispositionCrawler dispositionCrawler =
             new DispositionCrawler(new RequestSender());
 
-    @Test
+//    @Test
     void getDispositionAnalysisCallsOfficialApisAndReturnsAnalysis() {
         String result = dispositionCrawler.getDispositionAnalysis();
 

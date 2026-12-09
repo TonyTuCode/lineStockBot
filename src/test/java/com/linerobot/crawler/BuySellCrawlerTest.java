@@ -82,7 +82,7 @@ class BuySellCrawlerTest {
     }
 
     //真的呼叫櫃買中心 API。2026/11/04 為已公布的歷史資料，數值固定
-    @Test
+//    @Test
     void getTpexInstitutionalTextCallsTpexApiAndReturnsKnownValues() {
         String result = buySellCrawler.getTpexInstitutionalText("20261104", "20261104");
 
@@ -95,7 +95,7 @@ class BuySellCrawlerTest {
     }
 
     //真的呼叫證交所 + 櫃買中心 + 期交所 API，印出 DAY 日報完整內容
-    @Test
+//    @Test
     void getBuySellOverWithDateIncludesListedAndOtcAndFutures() {
         String report = buySellCrawler.getBuySellOver("20261104");
 

@@ -17,7 +17,7 @@ class BollingerScanCrawlerTest {
 
     private final BollingerScanCrawler crawler = new BollingerScanCrawler(new RequestSender());
 
-    @Test
+//    @Test
     void scanWithLiveApiPrintsMatchedStocks() throws Exception {
         BollingerScanCrawler.ScanResult result = crawler.scan();
 
